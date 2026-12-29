@@ -31,6 +31,19 @@ public class JniTest {
     static native String[] strings(int n);
     static native int registered(int x);   // bound by RegisterNatives in JNI_OnLoad
 
+    static native boolean small();
+    static byte same(byte x) { return x; }
+    static char same(char x) { return x; }
+    static short same(short x) { return x; }
+    static byte sb = -5;
+    static char sc = 'é';
+    static short ss = -300;
+    static long sl = 0x123456789AL;
+    static float sf = 2.5f;
+    static double sd = -0.25;
+    static boolean sz = true;
+    static String so = "old";
+
     static int twice(int x) { return 2 * x; }
     static void boom() { throw new IllegalStateException("boom"); }
 
@@ -60,6 +73,8 @@ public class JniTest {
         }
         check(missing().contains("no/Such"), "missing class error");
         check(callStatic() == 42, "callStatic");
+        check(small(), "byte, char and short calls, static fields read");
+        check(sb == 6 && JniTest.sc == 'A' && ss == 301 && sl == -1 && sf == 0.5f && sd == 8.0 && !sz && "new".equals(so), "static fields set");
         Object l = makeList();
         check(l instanceof ArrayList && ((ArrayList<?>) l).size() == 1 && "x".equals(((ArrayList<?>) l).get(0)), "makeList");
         check(takeException().contains("boom"), "takeException");

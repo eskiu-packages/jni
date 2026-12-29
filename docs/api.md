@@ -73,6 +73,30 @@ JValue jvalue_long(int64 v)
 
 A long argument.
 
+### jvalue_byte
+
+```eskiu
+JValue jvalue_byte(int8 v)
+```
+
+A byte argument.
+
+### jvalue_char
+
+```eskiu
+JValue jvalue_char(uint16 v)
+```
+
+A char argument (a UTF-16 unit).
+
+### jvalue_short
+
+```eskiu
+JValue jvalue_short(int16 v)
+```
+
+A short argument.
+
 ### jvalue_float
 
 ```eskiu
@@ -296,6 +320,30 @@ Result<int, string> JniEnv_register_natives(const JniEnv* self, *void cls, *JniN
 
 Bind native methods to a class (for JNI_OnLoad). Err when the VM rejects one.
 
+### JniEnv_call_byte
+
+```eskiu
+int8 JniEnv_call_byte(const JniEnv* self, *void obj, *void mid, *JValue args)
+```
+
+Calls a method that returns a byte, as JniEnv_call_int does.
+
+### JniEnv_call_char
+
+```eskiu
+uint16 JniEnv_call_char(const JniEnv* self, *void obj, *void mid, *JValue args)
+```
+
+Calls a method that returns a char, as JniEnv_call_int does.
+
+### JniEnv_call_short
+
+```eskiu
+int16 JniEnv_call_short(const JniEnv* self, *void obj, *void mid, *JValue args)
+```
+
+Calls a method that returns a short, as JniEnv_call_int does.
+
 ### JniEnv_call_void
 
 ```eskiu
@@ -358,6 +406,30 @@ its boolean. A Java exception it throws stays pending.
 
 Calls instance method `mid` of `obj` with `args` (a JValue array, or null) and returns
 its object (a local reference). A Java exception it throws stays pending.
+
+### JniEnv_call_static_byte
+
+```eskiu
+int8 JniEnv_call_static_byte(const JniEnv* self, *void cls, *void mid, *JValue args)
+```
+
+Calls a static method that returns a byte, as JniEnv_call_static_int does.
+
+### JniEnv_call_static_char
+
+```eskiu
+uint16 JniEnv_call_static_char(const JniEnv* self, *void cls, *void mid, *JValue args)
+```
+
+Calls a static method that returns a char, as JniEnv_call_static_int does.
+
+### JniEnv_call_static_short
+
+```eskiu
+int16 JniEnv_call_static_short(const JniEnv* self, *void cls, *void mid, *JValue args)
+```
+
+Calls a static method that returns a short, as JniEnv_call_static_int does.
 
 ### JniEnv_call_static_void
 
@@ -526,6 +598,54 @@ void JniEnv_set_object(const JniEnv* self, *void obj, *void fid, *void v)
 
 Sets the object field `fid` of `obj` to `v`.
 
+### JniEnv_get_byte
+
+```eskiu
+int8 JniEnv_get_byte(const JniEnv* self, *void obj, *void fid)
+```
+
+The byte field `fid` of `obj`.
+
+### JniEnv_get_char
+
+```eskiu
+uint16 JniEnv_get_char(const JniEnv* self, *void obj, *void fid)
+```
+
+The char field `fid` of `obj` (a UTF-16 unit).
+
+### JniEnv_get_short
+
+```eskiu
+int16 JniEnv_get_short(const JniEnv* self, *void obj, *void fid)
+```
+
+The short field `fid` of `obj`.
+
+### JniEnv_set_byte
+
+```eskiu
+void JniEnv_set_byte(const JniEnv* self, *void obj, *void fid, int8 v)
+```
+
+Sets the byte field `fid` of `obj` to `v`.
+
+### JniEnv_set_char
+
+```eskiu
+void JniEnv_set_char(const JniEnv* self, *void obj, *void fid, uint16 v)
+```
+
+Sets the char field `fid` of `obj` to `v`.
+
+### JniEnv_set_short
+
+```eskiu
+void JniEnv_set_short(const JniEnv* self, *void obj, *void fid, int16 v)
+```
+
+Sets the short field `fid` of `obj` to `v`.
+
 ### JniEnv_get_static_int
 
 ```eskiu
@@ -549,6 +669,126 @@ void JniEnv_set_static_int(const JniEnv* self, *void cls, *void fid, int v)
 ```
 
 Sets the static int field `fid` of `cls` to `v`.
+
+### JniEnv_get_static_long
+
+```eskiu
+int64 JniEnv_get_static_long(const JniEnv* self, *void cls, *void fid)
+```
+
+The static long field `fid` of `cls`.
+
+### JniEnv_set_static_long
+
+```eskiu
+void JniEnv_set_static_long(const JniEnv* self, *void cls, *void fid, int64 v)
+```
+
+Sets the static long field `fid` of `cls` to `v`.
+
+### JniEnv_get_static_float
+
+```eskiu
+float JniEnv_get_static_float(const JniEnv* self, *void cls, *void fid)
+```
+
+The static float field `fid` of `cls`.
+
+### JniEnv_set_static_float
+
+```eskiu
+void JniEnv_set_static_float(const JniEnv* self, *void cls, *void fid, float v)
+```
+
+Sets the static float field `fid` of `cls` to `v`.
+
+### JniEnv_get_static_double
+
+```eskiu
+double JniEnv_get_static_double(const JniEnv* self, *void cls, *void fid)
+```
+
+The static double field `fid` of `cls`.
+
+### JniEnv_set_static_double
+
+```eskiu
+void JniEnv_set_static_double(const JniEnv* self, *void cls, *void fid, double v)
+```
+
+Sets the static double field `fid` of `cls` to `v`.
+
+### JniEnv_get_static_byte
+
+```eskiu
+int8 JniEnv_get_static_byte(const JniEnv* self, *void cls, *void fid)
+```
+
+The static byte field `fid` of `cls`.
+
+### JniEnv_set_static_byte
+
+```eskiu
+void JniEnv_set_static_byte(const JniEnv* self, *void cls, *void fid, int8 v)
+```
+
+Sets the static byte field `fid` of `cls` to `v`.
+
+### JniEnv_get_static_char
+
+```eskiu
+uint16 JniEnv_get_static_char(const JniEnv* self, *void cls, *void fid)
+```
+
+The static char field `fid` of `cls`.
+
+### JniEnv_set_static_char
+
+```eskiu
+void JniEnv_set_static_char(const JniEnv* self, *void cls, *void fid, uint16 v)
+```
+
+Sets the static char field `fid` of `cls` to `v`.
+
+### JniEnv_get_static_short
+
+```eskiu
+int16 JniEnv_get_static_short(const JniEnv* self, *void cls, *void fid)
+```
+
+The static short field `fid` of `cls`.
+
+### JniEnv_set_static_short
+
+```eskiu
+void JniEnv_set_static_short(const JniEnv* self, *void cls, *void fid, int16 v)
+```
+
+Sets the static short field `fid` of `cls` to `v`.
+
+### JniEnv_get_static_bool
+
+```eskiu
+bool JniEnv_get_static_bool(const JniEnv* self, *void cls, *void fid)
+```
+
+The static boolean field `fid` of `cls`.
+
+### JniEnv_set_static_bool
+
+```eskiu
+void JniEnv_set_static_bool(const JniEnv* self, *void cls, *void fid, bool v)
+```
+
+Sets the static boolean field `fid` of `cls` to `v`.
+
+### JniEnv_set_static_object
+
+```eskiu
+void JniEnv_set_static_object(const JniEnv* self, *void cls, *void fid, *void v)
+```
+
+Sets the static object field `fid` of `cls` to `v`.
 
 ### JniEnv_array_length
 

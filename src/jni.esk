@@ -13,6 +13,7 @@
 
 import <mem>;
 import <string>;
+import <atomic>;
 import <result>;
 import <jni/raw>;
 
@@ -33,16 +34,25 @@ JniEnv jni_env(*void env) { return JniEnv{env}; }
 // Wrap the JavaVM pointer JNI_OnLoad receives.
 JavaVm jni_vm(*void vm) { return JavaVm{vm}; }
 
-String _jni_err;
+// Error texts: each error takes the next of these, so an error on one thread leaves the text
+// of another thread's alone. A text lasts until 16 more errors.
+String[16] _jni_errs;
+int _jni_err_next;
+
+*String _jni_err() {
+    *String s = &_jni_errs[atomic_fetch_add(&_jni_err_next, 1) & 15];
+    String_clear(s);
+    return s;
+}
 
 string _jni_fail(string what, string name) {
-    String_clear(&_jni_err);
-    String_append(&_jni_err, what);
+    *String err = _jni_err();
+    String_append(err, what);
     if (name != null) {
-        String_append(&_jni_err, ": ");
-        String_append(&_jni_err, name);
+        String_append(err, ": ");
+        String_append(err, name);
     }
-    return _jni_err.data;
+    return err.data;
 }
 
 // --- arguments -------------------------------------------------------------
@@ -56,6 +66,27 @@ JValue jvalue_int(int v) {
 
 // A long argument.
 JValue jvalue_long(int64 v) { return JValue{v}; }
+
+// A byte argument.
+JValue jvalue_byte(int8 v) {
+    JValue j;
+    *(*int8)&j.bits = v;
+    return j;
+}
+
+// A char argument (a UTF-16 unit).
+JValue jvalue_char(uint16 v) {
+    JValue j;
+    *(*uint16)&j.bits = v;
+    return j;
+}
+
+// A short argument.
+JValue jvalue_short(int16 v) {
+    JValue j;
+    *(*int16)&j.bits = v;
+    return j;
+}
 
 // A float argument.
 JValue jvalue_float(float v) {
@@ -347,6 +378,15 @@ Result<int, string> JniEnv_register_natives(const JniEnv* self, *void cls, *JniN
 
 // --- calls (args: a JValue array, or null for none) ------------------------------
 
+// Calls a method that returns a byte, as JniEnv_call_int does.
+int8 JniEnv_call_byte(const JniEnv* self, *void obj, *void mid, *JValue args) { return jni_CallByteMethodA(self.env, obj, mid, args); }
+
+// Calls a method that returns a char, as JniEnv_call_int does.
+uint16 JniEnv_call_char(const JniEnv* self, *void obj, *void mid, *JValue args) { return jni_CallCharMethodA(self.env, obj, mid, args); }
+
+// Calls a method that returns a short, as JniEnv_call_int does.
+int16 JniEnv_call_short(const JniEnv* self, *void obj, *void mid, *JValue args) { return jni_CallShortMethodA(self.env, obj, mid, args); }
+
 // Calls instance method `mid` of `obj` with `args` (a JValue array, or null) and returns
 // nothing. A Java exception it throws stays pending.
 void JniEnv_call_void(const JniEnv* self, *void obj, *void mid, *JValue args) { jni_CallVoidMethodA(self.env, obj, mid, args); }
@@ -368,6 +408,15 @@ bool JniEnv_call_bool(const JniEnv* self, *void obj, *void mid, *JValue args) { 
 // Calls instance method `mid` of `obj` with `args` (a JValue array, or null) and returns
 // its object (a local reference). A Java exception it throws stays pending.
 *void JniEnv_call_object(const JniEnv* self, *void obj, *void mid, *JValue args) { return jni_CallObjectMethodA(self.env, obj, mid, args); }
+
+// Calls a static method that returns a byte, as JniEnv_call_static_int does.
+int8 JniEnv_call_static_byte(const JniEnv* self, *void cls, *void mid, *JValue args) { return jni_CallStaticByteMethodA(self.env, cls, mid, args); }
+
+// Calls a static method that returns a char, as JniEnv_call_static_int does.
+uint16 JniEnv_call_static_char(const JniEnv* self, *void cls, *void mid, *JValue args) { return jni_CallStaticCharMethodA(self.env, cls, mid, args); }
+
+// Calls a static method that returns a short, as JniEnv_call_static_int does.
+int16 JniEnv_call_static_short(const JniEnv* self, *void cls, *void mid, *JValue args) { return jni_CallStaticShortMethodA(self.env, cls, mid, args); }
 
 // Calls static method `mid` of `cls` with `args` (a JValue array, or null) and returns
 // nothing. A Java exception it throws stays pending.
@@ -422,12 +471,55 @@ void JniEnv_set_bool(const JniEnv* self, *void obj, *void fid, bool v) { jni_Set
 // Sets the object field `fid` of `obj` to `v`.
 void JniEnv_set_object(const JniEnv* self, *void obj, *void fid, *void v) { jni_SetObjectField(self.env, obj, fid, v); }
 
+// The byte field `fid` of `obj`.
+int8 JniEnv_get_byte(const JniEnv* self, *void obj, *void fid) { return jni_GetByteField(self.env, obj, fid); }
+// The char field `fid` of `obj` (a UTF-16 unit).
+uint16 JniEnv_get_char(const JniEnv* self, *void obj, *void fid) { return jni_GetCharField(self.env, obj, fid); }
+// The short field `fid` of `obj`.
+int16 JniEnv_get_short(const JniEnv* self, *void obj, *void fid) { return jni_GetShortField(self.env, obj, fid); }
+// Sets the byte field `fid` of `obj` to `v`.
+void JniEnv_set_byte(const JniEnv* self, *void obj, *void fid, int8 v) { jni_SetByteField(self.env, obj, fid, v); }
+// Sets the char field `fid` of `obj` to `v`.
+void JniEnv_set_char(const JniEnv* self, *void obj, *void fid, uint16 v) { jni_SetCharField(self.env, obj, fid, v); }
+// Sets the short field `fid` of `obj` to `v`.
+void JniEnv_set_short(const JniEnv* self, *void obj, *void fid, int16 v) { jni_SetShortField(self.env, obj, fid, v); }
+
 // The static int field `fid` of `cls`.
 int JniEnv_get_static_int(const JniEnv* self, *void cls, *void fid) { return jni_GetStaticIntField(self.env, cls, fid); }
 // The static object field `fid` of `cls` (a local reference).
 *void JniEnv_get_static_object(const JniEnv* self, *void cls, *void fid) { return jni_GetStaticObjectField(self.env, cls, fid); }
 // Sets the static int field `fid` of `cls` to `v`.
 void JniEnv_set_static_int(const JniEnv* self, *void cls, *void fid, int v) { jni_SetStaticIntField(self.env, cls, fid, v); }
+// The static long field `fid` of `cls`.
+int64 JniEnv_get_static_long(const JniEnv* self, *void cls, *void fid) { return jni_GetStaticLongField(self.env, cls, fid); }
+// Sets the static long field `fid` of `cls` to `v`.
+void JniEnv_set_static_long(const JniEnv* self, *void cls, *void fid, int64 v) { jni_SetStaticLongField(self.env, cls, fid, v); }
+// The static float field `fid` of `cls`.
+float JniEnv_get_static_float(const JniEnv* self, *void cls, *void fid) { return jni_GetStaticFloatField(self.env, cls, fid); }
+// Sets the static float field `fid` of `cls` to `v`.
+void JniEnv_set_static_float(const JniEnv* self, *void cls, *void fid, float v) { jni_SetStaticFloatField(self.env, cls, fid, v); }
+// The static double field `fid` of `cls`.
+double JniEnv_get_static_double(const JniEnv* self, *void cls, *void fid) { return jni_GetStaticDoubleField(self.env, cls, fid); }
+// Sets the static double field `fid` of `cls` to `v`.
+void JniEnv_set_static_double(const JniEnv* self, *void cls, *void fid, double v) { jni_SetStaticDoubleField(self.env, cls, fid, v); }
+// The static byte field `fid` of `cls`.
+int8 JniEnv_get_static_byte(const JniEnv* self, *void cls, *void fid) { return jni_GetStaticByteField(self.env, cls, fid); }
+// Sets the static byte field `fid` of `cls` to `v`.
+void JniEnv_set_static_byte(const JniEnv* self, *void cls, *void fid, int8 v) { jni_SetStaticByteField(self.env, cls, fid, v); }
+// The static char field `fid` of `cls`.
+uint16 JniEnv_get_static_char(const JniEnv* self, *void cls, *void fid) { return jni_GetStaticCharField(self.env, cls, fid); }
+// Sets the static char field `fid` of `cls` to `v`.
+void JniEnv_set_static_char(const JniEnv* self, *void cls, *void fid, uint16 v) { jni_SetStaticCharField(self.env, cls, fid, v); }
+// The static short field `fid` of `cls`.
+int16 JniEnv_get_static_short(const JniEnv* self, *void cls, *void fid) { return jni_GetStaticShortField(self.env, cls, fid); }
+// Sets the static short field `fid` of `cls` to `v`.
+void JniEnv_set_static_short(const JniEnv* self, *void cls, *void fid, int16 v) { jni_SetStaticShortField(self.env, cls, fid, v); }
+// The static boolean field `fid` of `cls`.
+bool JniEnv_get_static_bool(const JniEnv* self, *void cls, *void fid) { return jni_GetStaticBooleanField(self.env, cls, fid) != 0; }
+// Sets the static boolean field `fid` of `cls` to `v`.
+void JniEnv_set_static_bool(const JniEnv* self, *void cls, *void fid, bool v) { jni_SetStaticBooleanField(self.env, cls, fid, v ? 1 : 0); }
+// Sets the static object field `fid` of `cls` to `v`.
+void JniEnv_set_static_object(const JniEnv* self, *void cls, *void fid, *void v) { jni_SetStaticObjectField(self.env, cls, fid, v); }
 
 // --- arrays ---------------------------------------------------------------------
 

@@ -82,6 +82,37 @@ int Java_JniTest_callStatic(*void env, *void cls) {
     return e.call_static_int(cls, m.value, &a[0]);
 }
 
+// Swaps the case of a char, negates a byte and a short, through calls and static fields.
+uint8 Java_JniTest_small(*void env, *void cls) {
+    JniEnv e = jni_env(env);
+    JValue[1] a = {jvalue_byte(-100)};
+    if (e.call_static_byte(cls, e.static_method(cls, "same", "(B)B").value, &a[0]) != -100) return 0;
+    a[0] = jvalue_char(0xD83D);
+    if (e.call_static_char(cls, e.static_method(cls, "same", "(C)C").value, &a[0]) != 0xD83D) return 0;
+    a[0] = jvalue_short(-30000);
+    if (e.call_static_short(cls, e.static_method(cls, "same", "(S)S").value, &a[0]) != -30000) return 0;
+    *void sb = e.static_field(cls, "sb", "B").value;
+    *void sc = e.static_field(cls, "sc", "C").value;
+    *void ss = e.static_field(cls, "ss", "S").value;
+    *void sl = e.static_field(cls, "sl", "J").value;
+    *void sf = e.static_field(cls, "sf", "F").value;
+    *void sd = e.static_field(cls, "sd", "D").value;
+    *void sz = e.static_field(cls, "sz", "Z").value;
+    *void so = e.static_field(cls, "so", "Ljava/lang/String;").value;
+    if (e.get_static_byte(cls, sb) != -5 || e.get_static_char(cls, sc) != 0xE9 || e.get_static_short(cls, ss) != -300) return 0;
+    if (e.get_static_long(cls, sl) != 0x123456789A || e.get_static_float(cls, sf) != 2.5 || e.get_static_double(cls, sd) != -0.25) return 0;
+    if (!e.get_static_bool(cls, sz)) return 0;
+    e.set_static_byte(cls, sb, 6);
+    e.set_static_char(cls, sc, 0x41);
+    e.set_static_short(cls, ss, 301);
+    e.set_static_long(cls, sl, -1);
+    e.set_static_float(cls, sf, 0.5);
+    e.set_static_double(cls, sd, 8.0);
+    e.set_static_bool(cls, sz, false);
+    e.set_static_object(cls, so, e.new_string("new"));
+    return 1;
+}
+
 *void Java_JniTest_makeList(*void env, *void cls) {
     JniEnv e = jni_env(env);
     Result<*void, string> c = e.find_class("java/util/ArrayList");
